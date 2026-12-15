@@ -1,0 +1,14 @@
+services:
+  quotes-api:
+    build: ./quotes-api
+    ports:
+      - "5000:5000"
+
+  web:
+    build: ./web
+    ports:
+      - "8000:8000"
+    environment:
+      - QUOTES_URL=http://quotes-api:5000/quote
+    depends_on:
+      - quotes-api
