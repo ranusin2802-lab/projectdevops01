@@ -1,51 +1,168 @@
-Quotes Microservices App
+# Quotes Microservices Project
 
-A simple two-service Docker project built with Python and Flask:
-• quotes-api: Backend API that serves random quotes (GET /quote) and a health check (GET /health).
-• web: Frontend web page that fetches quotes from quotes-api using the QUOTES_URL environment variable.
+A simple microservices-based application built using Python, Flask, Docker, and Docker Compose.
 
-Project Structure
+The application consists of two independent services: a Quotes API that provides random quotes and a Web application that fetches and displays quotes from the API.
 
-Show Code
-Download diagram SVG
+## Architecture
 
-How to Build and Run
+```text
+             User / Browser
+                   |
+                   v
+             Web Service
+             Flask :8000
+                   |
+                   | HTTP Request
+                   | QUOTES_URL
+                   v
+             Quotes API
+             Flask :5000
+                   |
+                   v
+             JSON Response
+                   |
+                   v
+             Web Service
+                   |
+                   v
+          Random Quote Display
+```
 
+Both services communicate through a custom Docker bridge network named `infraguard`.
 
-1. Create a Docker Network
+## Technologies Used
 
-Create a shared network so the containers can find each other by name:
-bash
-docker network create infraguard
-Use code with caution.
+- Python
+- Flask
+- Docker
+- Docker Compose
+- Docker Bridge Networking
+- Git and GitHub
 
-2. Build Both Images
+## Project Structure
 
-bash
-docker build -t quotes-api ./quotes-api
-docker build -t web ./web
-Use code with caution.
+```text
+projectdevops01/
+│
+├── quotes-api/
+│   ├── app.py
+│   ├── requirements.txt
+│   └── Dockerfile
+│
+├── web/
+│   ├── app.py
+│   ├── requirements.txt
+│   └── Dockerfile
+│
+├── docker-compose.yml
+└── README.md
+```
 
-3. Run Both Containers
+## Services
 
-Start the backend API container:
-bash
-docker run -d --name quotes-api --network infraguard -p 5000:5000 quotes-api
-Use code with caution.
-Start the frontend web container and pass the API URL via an environment variable:
-bash
-docker run -d --name web --network infraguard -p 8000:8000 -e QUOTES_URL=http://quotes-api:5000/quote web
-Use code with caution.
+### 1. Quotes API
 
-Test in Your Browser
+- Runs on port `5000`.
+- `GET /quote` returns a quote and author in JSON format.
+- `GET /health` checks the API health.
 
-• Web App: http://127.0.0.1:8000
-• API Health Check: http://127.0.0.1:5000/health
-• API Random Quote: http://127.0.0.1:5000/quote
+### 2. Web Application
 
-Stop and Clean Up
+- Runs on port `8000`.
+- Fetches quotes from the Quotes API.
+- Reads the API endpoint from the `QUOTES_URL` environment variable.
+- Displays quotes in a browser.
 
-bash
-docker rm -f web quotes-api
-docker network rm infraguard
-Use code with caution.
+## Run the Project Using Docker Compose
+
+### Step 1: Clone the repository
+
+```bash
+git clone https://github.com/ranusin2802-lab/projectdevops01.git
+cd projectdevops01
+```
+
+### Step 2: Build and start containers
+
+```bash
+docker compose up --build -d
+```
+
+### Step 3: Check running containers
+
+```bash
+docker compose ps
+```
+
+### Step 4: Check Docker network
+
+```bash
+docker network ls
+docker network inspect infraguard
+```
+
+Both containers should be connected to the `infraguard` network.
+
+### Step 5: Access the application
+
+- Web application: http://localhost:8000
+- Quotes API: http://localhost:5000/quote
+- API health check: http://localhost:5000/health
+
+## Useful Docker Commands
+
+```bash
+# View running containers
+docker compose ps
+
+# View logs
+docker compose logs
+
+# View logs of web service
+docker compose logs web
+
+# View logs of API service
+docker compose logs quotes-api
+
+# Stop and remove containers
+docker compose down
+
+# Rebuild and start services
+docker compose up --build -d
+
+# List Docker networks
+docker network ls
+
+# Inspect custom network
+docker network inspect infraguard
+```
+
+## Configuration
+
+The web service uses the following environment variable:
+
+```text
+QUOTES_URL=http://quotes-api:5000/quote
+```
+
+The hostname `quotes-api` is resolved through Docker's internal DNS because both services share the same Docker network.
+
+## Key Concepts Demonstrated
+
+- Microservices architecture
+- Containerization using Docker
+- Dockerfiles and image building
+- Docker Compose
+- Custom bridge networking
+- Container-to-container communication
+- Environment variables
+- Health checks
+- Error handling
+- Service dependencies
+
+## Author
+
+**Ranu Singh**
+
+GitHub: https://github.com/ranusin2802-lab

@@ -1,8 +1,17 @@
+
 services:
   quotes-api:
     build: ./quotes-api
     ports:
       - "5000:5000"
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:5000/quote', timeout=3)"]
+      interval: 10s
+      timeout: 5s
+      retries: 3
+      start_period: 5s
+    networks:
+      - quotes-network
 
   web:
     build: ./web
@@ -11,4 +20,14 @@ services:
     environment:
       - QUOTES_URL=http://quotes-api:5000/quote
     depends_on:
-      - quotes-api
+      quotes-api:
+        condition: service_healthy
+    networks:
+      - quotes-network
+
+networks:
+  quotes-network:
+    name: infraguard
+    driver: bridge
+
+
