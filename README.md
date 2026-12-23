@@ -220,3 +220,27 @@ docker volume ls
 **Ranu Singh**
 
 GitHub: https://github.com/ranusin2802-lab
+Week 2 task completed at SkillMe (@SkillMe)! 🚀
+
+My submission for "Week 2 Task" was just approved for the DevOps / CI-CD Virtual Internship.
+
+At SkillMe, interns complete real-world projects week by week and build tamper-proof Proof of Work.
+
+📊 Milestone Highlights:
+• Milestone: Week 2 — Week 2 Task
+• Status: Submission Approved & Verified ✅
+• Total Submissions Approved: 2
+• Current Score: 50 pts
+
+🔗 Verified LinkedIn Milestone Post:
+👉 https://www.linkedin.com/feed/update/urn:li:activity:7541480303228248064/
+
+🌐 View my live Proof of Work portfolio:
+👉 https://www.skill-me-intern.in/portfolio.html?student_id=2671
+
+💼 Want to do the remote DevOps internship too? Apply at SkillMe:
+👉 https://www.skill-me-intern.in/internships/devops?utm_source=linkedin&utm_medium=student_post&utm_campaign=milestone
+
+Follow SkillMe on LinkedIn: https://www.linkedin.com/company/skill-me-intern/
+
+#SkillMe #ProofOfWork #DevOps #SoftwareEngineering #TechInternship
