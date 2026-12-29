@@ -1,32 +1,33 @@
 # InfraGuard – Microservices Orchestration with Docker Compose
 
-A containerized microservices application built using Python, Flask, Docker, Docker Compose, and PostgreSQL.
+A containerized microservices application built using Python, Flask, Docker, Docker Compose, Nginx, and PostgreSQL.
 
-This project demonstrates how multiple services communicate, how an application connects to a database, and how persistent storage maintains data even after containers are restarted.
+This project demonstrates microservices communication, database integration, persistent storage, reverse proxy routing, and service failure handling.
 
 ## Architecture
 
 ```text
-              User / Browser
-                    |
-                    v
-               Web Service
-                Flask :8000
-                    |
-                    | HTTP Request
-                    v
-                Quotes API
-                Flask :5000
-                    |
-                    v
-               PostgreSQL
-                Database
-                    |
-                    v
-             Persistent Volume
+                  User / Browser
+                        |
+                        v
+                  Nginx Gateway
+                    Port 8080
+                        |
+              ---------------------
+              |                   |
+              v                   v
+         Web Service          Quotes API
+         Flask :8000          Flask :5000
+                                  |
+                                  v
+                             PostgreSQL
+                              Database
+                                  |
+                                  v
+                           Persistent Volume
 ```
 
-All three services communicate through a custom Docker bridge network named `infraguard`.
+Nginx acts as the single public entry point for the application. It routes incoming requests to the appropriate service through the custom Docker bridge network named `infraguard`.
 
 ## Technologies Used
 
@@ -34,16 +35,21 @@ All three services communicate through a custom Docker bridge network named `inf
 - Flask
 - Docker
 - Docker Compose
+- Nginx (Reverse Proxy)
 - PostgreSQL 16
 - Docker Bridge Networking
 - Docker Volumes
 - Environment Variables
+- Health Checks
 - Git and GitHub
 
 ## Project Structure
 
 ```text
 projectdevops01/
+│
+├── nginx/
+│   └── nginx.conf
 │
 ├── quotes-api/
 │   ├── app.py
@@ -63,27 +69,50 @@ projectdevops01/
 
 ## Services
 
-### 1. Web Application
+### 1. Nginx Gateway
 
-- Runs on port `8000`.
+- Uses the official Nginx Alpine image.
+- Runs on container port `80`, exposed through host port `8080`.
+- Acts as a reverse proxy for the frontend and backend.
+- Routes `/` requests to the Web service.
+- Routes `/api/` requests to the Quotes API.
+- Handles upstream errors (502, 503, and 504) with a friendly service-unavailable response.
+
+### 2. Web Application
+
+- Built using Python and Flask.
+- Runs internally on port `8000`.
 - Fetches quotes from the Quotes API.
 - Uses the `QUOTES_URL` environment variable.
 - Displays quotes in a browser.
 
-### 2. Quotes API
+### 3. Quotes API
 
-- Runs on port `5000`.
 - Built using Python and Flask.
+- Runs internally on port `5000`.
 - Connects to PostgreSQL using environment variables.
 - Provides endpoints to retrieve and add quotes.
 - Includes a health check that verifies database connectivity.
 
-### 3. PostgreSQL Database
+### 4. PostgreSQL Database
 
 - Uses the official PostgreSQL 16 Alpine image.
 - Stores quotes in a database table.
 - Uses a named Docker volume for persistent storage.
 - Includes a health check using `pg_isready`.
+
+## Nginx Routing
+
+| Incoming URL | Destination |
+|---|---|
+| `/` | Web service (`web:8000`) |
+| `/api/` | Quotes API (`quotes-api:5000/quote`) |
+
+Users access the application through a single address:
+
+**http://localhost:8080**
+
+The frontend and backend do not expose individual host ports.
 
 ## API Endpoints
 
@@ -93,6 +122,8 @@ projectdevops01/
 | GET | `/quote` | Retrieve a random quote |
 | GET | `/quotes` | Retrieve all stored quotes |
 | POST | `/quotes` | Add a new quote |
+
+The API endpoints are available internally to other Docker services. The public Nginx route `/api/` forwards to the `/quote` endpoint.
 
 ### Example POST Request
 
@@ -139,14 +170,65 @@ docker compose up --build -d
 docker compose ps
 ```
 
-Verify that the `web`, `quotes-api`, and `db` services are running and that the database becomes healthy.
+Verify that all four services are running:
+
+- nginx
+- web
+- quotes-api
+- db
+
+The Quotes API and PostgreSQL should report healthy status.
 
 ### Step 5: Access the application
 
-- Web application: http://localhost:8000
-- Random quote: http://localhost:5000/quote
-- All quotes: http://localhost:5000/quotes
-- API health check: http://localhost:5000/health
+- Frontend: http://localhost:8080/
+- Backend API through Nginx: http://localhost:8080/api/
+
+## Service Failure Handling and Recovery
+
+Nginx provides graceful error handling when an upstream service becomes unavailable.
+
+### Failure Testing
+
+Stop the Quotes API:
+
+```bash
+docker compose stop quotes-api
+```
+
+Test the API through Nginx:
+
+```bash
+curl -i http://localhost:8080/api/
+```
+
+Expected result: HTTP 503 Service Unavailable with a friendly error message.
+
+The frontend remains accessible because it is running independently.
+
+### Service Recovery
+
+Restart the Quotes API:
+
+```bash
+docker compose start quotes-api
+```
+
+Check service status:
+
+```bash
+docker compose ps
+```
+
+Test the API again:
+
+```bash
+curl -i http://localhost:8080/api/
+```
+
+Expected result: HTTP 200 with a JSON quote response.
+
+This demonstrates service recovery without restarting the entire application.
 
 ## Database Persistence
 
@@ -179,11 +261,23 @@ docker compose ps
 # View all service logs
 docker compose logs
 
+# View Nginx logs
+docker compose logs nginx
+
 # View API logs
 docker compose logs quotes-api
 
 # View database logs
 docker compose logs db
+
+# Test Nginx configuration
+docker compose run --rm --no-deps nginx nginx -t
+
+# Stop a particular service
+docker compose stop quotes-api
+
+# Restart a particular service
+docker compose start quotes-api
 
 # Stop containers
 docker compose down
@@ -206,6 +300,8 @@ docker volume ls
 - Microservices architecture
 - Containerization using Docker
 - Docker Compose orchestration
+- Nginx reverse proxy and gateway routing
+- Single entry point for multiple services
 - PostgreSQL database integration
 - Docker bridge networking
 - Container-to-container communication
@@ -213,34 +309,11 @@ docker volume ls
 - Health checks and service dependencies
 - Persistent storage using Docker volumes
 - REST API operations (GET and POST)
-- Data persistence across container restarts
+- Graceful error handling
+- Service failure testing
+- Service recovery and availability
 
 ## Author
 
 **Ranu Singh**
-
 GitHub: https://github.com/ranusin2802-lab
-Week 2 task completed at SkillMe (@SkillMe)! 🚀
-
-My submission for "Week 2 Task" was just approved for the DevOps / CI-CD Virtual Internship.
-
-At SkillMe, interns complete real-world projects week by week and build tamper-proof Proof of Work.
-
-📊 Milestone Highlights:
-• Milestone: Week 2 — Week 2 Task
-• Status: Submission Approved & Verified ✅
-• Total Submissions Approved: 2
-• Current Score: 50 pts
-
-🔗 Verified LinkedIn Milestone Post:
-👉 https://www.linkedin.com/feed/update/urn:li:activity:7541480303228248064/
-
-🌐 View my live Proof of Work portfolio:
-👉 https://www.skill-me-intern.in/portfolio.html?student_id=2671
-
-💼 Want to do the remote DevOps internship too? Apply at SkillMe:
-👉 https://www.skill-me-intern.in/internships/devops?utm_source=linkedin&utm_medium=student_post&utm_campaign=milestone
-
-Follow SkillMe on LinkedIn: https://www.linkedin.com/company/skill-me-intern/
-
-#SkillMe #ProofOfWork #DevOps #SoftwareEngineering #TechInternship
